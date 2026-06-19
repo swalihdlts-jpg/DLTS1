@@ -1,0 +1,76 @@
+{
+  "name": "InvoiceRecord",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "invoice",
+        "quotation"
+      ],
+      "description": "Invoice or quotation"
+    },
+    "number": {
+      "type": "string",
+      "description": "Document number e.g. INV-202605-0001"
+    },
+    "date": {
+      "type": "string",
+      "description": "Document date"
+    },
+    "due_date": {
+      "type": "string",
+      "description": "Due date (invoices only)"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "customer_mobile": {
+      "type": "string"
+    },
+    "customer_address": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "description": "Line items saved as text",
+      "items": {
+        "type": "string"
+      }
+    },
+    "subtotal": {
+      "type": "number",
+      "default": 0
+    },
+    "vat": {
+      "type": "number",
+      "default": 0
+    },
+    "total": {
+      "type": "number",
+      "default": 0
+    },
+    "notes": {
+      "type": "string"
+    },
+    "prepared_by": {
+      "type": "string",
+      "description": "Name of user who created"
+    },
+    "prepared_by_email": {
+      "type": "string",
+      "description": "Email of user who created"
+    }
+  },
+  "required": [
+    "type",
+    "number",
+    "customer_name"
+  ],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {},
+    "delete": {}
+  }
+}

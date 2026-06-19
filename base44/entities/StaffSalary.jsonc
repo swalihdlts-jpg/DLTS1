@@ -1,0 +1,64 @@
+{
+  "name": "StaffSalary",
+  "type": "object",
+  "properties": {
+    "staff_email": {
+      "type": "string",
+      "description": "Staff member email \u2014 unique per staff"
+    },
+    "staff_name": {
+      "type": "string"
+    },
+    "base_salary": {
+      "type": "number",
+      "default": 0,
+      "description": "Monthly base salary in AED"
+    },
+    "commission_tiers": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Array of {threshold: number, commission: number} objects sorted by threshold ascending"
+    },
+    "deductions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Array of {id, description, amount, date, period} deduction line items"
+    }
+  },
+  "required": [
+    "staff_email"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.staff_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

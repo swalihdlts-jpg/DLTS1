@@ -1,0 +1,74 @@
+{
+  "name": "BankMovement",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date and time of the movement"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "deposit",
+        "transfer",
+        "receiving"
+      ],
+      "description": "Type: deposit = cash to bank, transfer = bank out, receiving = incoming bank transfer"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Amount in AED"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description or reference"
+    },
+    "staff": {
+      "type": "string",
+      "description": "Name of staff who performed the movement"
+    },
+    "staff_email": {
+      "type": "string",
+      "description": "Email of staff who performed the movement"
+    }
+  },
+  "required": [
+    "date",
+    "type",
+    "amount"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff_portal"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

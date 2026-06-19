@@ -1,0 +1,64 @@
+{
+  "name": "StaffLog",
+  "type": "object",
+  "properties": {
+    "staff_name": {
+      "type": "string",
+      "description": "Staff member name"
+    },
+    "staff_email": {
+      "type": "string",
+      "description": "Staff member email"
+    },
+    "event": {
+      "type": "string",
+      "enum": [
+        "login",
+        "logout"
+      ],
+      "description": "Login or logout event"
+    },
+    "logout_type": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "auto"
+      ],
+      "description": "For logout events: manual signout or automatic timeout"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the event occurred"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the event"
+    }
+  },
+  "required": [
+    "staff_name",
+    "staff_email",
+    "event",
+    "timestamp"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

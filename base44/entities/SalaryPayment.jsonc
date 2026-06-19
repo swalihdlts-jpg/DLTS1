@@ -1,0 +1,67 @@
+{
+  "name": "SalaryPayment",
+  "type": "object",
+  "properties": {
+    "staff_email": {
+      "type": "string",
+      "description": "Staff email"
+    },
+    "staff_name": {
+      "type": "string",
+      "description": "Staff name"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Salary paid amount"
+    },
+    "period_label": {
+      "type": "string",
+      "description": "Salary period e.g. May 2026"
+    },
+    "payment_mode": {
+      "type": "string",
+      "enum": [
+        "Cash",
+        "Bank"
+      ],
+      "default": "Bank"
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Payment date"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Payment notes"
+    }
+  },
+  "required": [
+    "staff_email",
+    "amount",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

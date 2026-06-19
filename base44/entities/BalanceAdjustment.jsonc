@@ -1,0 +1,113 @@
+{
+  "name": "BalanceAdjustment",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the adjustment was made"
+    },
+    "ref": {
+      "type": "string",
+      "description": "Auto-generated reference e.g. ADJ-20260508-0001"
+    },
+    "balance_type": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "bank"
+      ],
+      "description": "Which balance is being adjusted"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "credit",
+        "debit"
+      ],
+      "description": "credit = add to balance, debit = subtract from balance"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Absolute adjustment amount in AED"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Admin-provided reason for the adjustment"
+    },
+    "adjusted_by": {
+      "type": "string",
+      "description": "Name of user who made the adjustment"
+    },
+    "adjusted_by_email": {
+      "type": "string",
+      "description": "Email of user who made the adjustment"
+    },
+    "balance_before": {
+      "type": "number",
+      "default": 0,
+      "description": "Balance snapshot before this adjustment"
+    },
+    "balance_after": {
+      "type": "number",
+      "default": 0,
+      "description": "Balance snapshot after this adjustment"
+    }
+  },
+  "required": [
+    "balance_type",
+    "direction",
+    "amount"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff_portal"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff_portal"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "name": "VendorPayment",
+  "type": "object",
+  "properties": {
+    "vendor_id": {
+      "type": "string",
+      "description": "ID of the vendor"
+    },
+    "vendor_name": {
+      "type": "string",
+      "description": "Vendor name (denormalized)"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Amount paid in AED"
+    },
+    "payment_mode": {
+      "type": "string",
+      "enum": [
+        "Cash",
+        "Bank"
+      ],
+      "default": "Bank",
+      "description": "Payment method"
+    },
+    "period_label": {
+      "type": "string",
+      "description": "e.g. May 2026, Week 18, etc."
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date of payment"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes / reference"
+    },
+    "clears_flags_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "All vendor pending flags before this date are considered cleared"
+    }
+  },
+  "required": [
+    "vendor_id",
+    "vendor_name",
+    "amount",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

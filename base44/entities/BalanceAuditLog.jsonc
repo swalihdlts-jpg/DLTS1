@@ -1,0 +1,72 @@
+{
+  "name": "BalanceAuditLog",
+  "type": "object",
+  "properties": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "transaction_created",
+        "transaction_updated",
+        "transaction_deleted",
+        "balance_adjusted"
+      ],
+      "description": "What triggered this log entry"
+    },
+    "transaction_id": {
+      "type": "string",
+      "description": "Related transaction ID (if applicable)"
+    },
+    "transaction_ref": {
+      "type": "string",
+      "description": "Human-readable transaction reference"
+    },
+    "staff": {
+      "type": "string",
+      "description": "Staff who performed the action"
+    },
+    "cash_delta": {
+      "type": "number",
+      "default": 0,
+      "description": "Change applied to cash balance (positive = increase)"
+    },
+    "bank_delta": {
+      "type": "number",
+      "default": 0,
+      "description": "Change applied to bank balance (positive = increase)"
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable description of what happened"
+    }
+  },
+  "required": [
+    "event_type",
+    "timestamp"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

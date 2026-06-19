@@ -1,0 +1,92 @@
+{
+  "name": "Vendor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Vendor / company name"
+    },
+    "contact_person": {
+      "type": "string",
+      "description": "Contact person name"
+    },
+    "mobile": {
+      "type": "string",
+      "description": "Mobile / WhatsApp number"
+    },
+    "avatar_url": {
+      "type": "string",
+      "description": "Vendor profile image URL"
+    },
+    "service": {
+      "type": "string",
+      "description": "Service provided"
+    },
+    "default_cost": {
+      "type": "number",
+      "default": 0,
+      "description": "Fixed / default cost in AED"
+    },
+    "payment_cycle": {
+      "type": "string",
+      "enum": [
+        "Per Transaction",
+        "Weekly",
+        "Monthly",
+        "Quarterly"
+      ],
+      "default": "Monthly",
+      "description": "When vendor is typically paid"
+    },
+    "total_pending_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Computed/maintained total unpaid vendor amount"
+    },
+    "total_paid_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Computed/maintained total paid vendor amount"
+    },
+    "total_transactions": {
+      "type": "number",
+      "default": 0,
+      "description": "Computed/maintained transaction count"
+    },
+    "outstanding_balance": {
+      "type": "number",
+      "default": 0,
+      "description": "Computed/maintained outstanding payable balance"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether vendor is active"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

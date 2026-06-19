@@ -1,0 +1,55 @@
+{
+  "name": "ServiceCategory",
+  "type": "object",
+  "properties": {
+    "main_category": {
+      "type": "string",
+      "description": "Main category name (e.g. TASHEEL)"
+    },
+    "main_category_logo_url": {
+      "type": "string",
+      "description": "Logo URL for the main category"
+    },
+    "sub_category": {
+      "type": "string",
+      "description": "Sub category name (e.g. VISA)"
+    },
+    "sub_category_logo_url": {
+      "type": "string",
+      "description": "Logo URL for the sub category"
+    },
+    "service_type": {
+      "type": "string",
+      "description": "Service type name (e.g. URGENT)"
+    },
+    "description": {
+      "type": "string",
+      "description": "Short service description"
+    },
+    "service_link": {
+      "type": "string",
+      "description": "URL link for this service \u2014 shown as a quick button in transaction form"
+    },
+    "received_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Default customer price"
+    },
+    "deducted_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Default government fees"
+    }
+  },
+  "required": [
+    "main_category",
+    "sub_category",
+    "service_type"
+  ],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {},
+    "delete": {}
+  }
+}

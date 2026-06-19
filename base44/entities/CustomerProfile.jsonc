@@ -1,0 +1,50 @@
+{
+  "name": "CustomerProfile",
+  "type": "object",
+  "properties": {
+    "customer_key": {
+      "type": "string",
+      "description": "Emirates ID or customer name key"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "avatar_url": {
+      "type": "string",
+      "description": "Customer profile image URL"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Regular",
+        "Walk-in",
+        "Driving License",
+        "Visa",
+        "Trade License",
+        "Heavy Machinery Training"
+      ],
+      "default": "Regular"
+    },
+    "portal_email": {
+      "type": "string",
+      "description": "Customer portal email if invited"
+    }
+  },
+  "required": [
+    "customer_key"
+  ],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

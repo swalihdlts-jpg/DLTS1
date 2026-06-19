@@ -1,0 +1,401 @@
+{
+  "name": "Transaction",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Transaction date and time"
+    },
+    "auto_ref": {
+      "type": "string",
+      "description": "Auto-generated sequential reference e.g. TXN-20260507-0001"
+    },
+    "txn_sequence": {
+      "type": "number",
+      "default": 0,
+      "description": "Sequence number within the day (for sorting)"
+    },
+    "transaction_type": {
+      "type": "string",
+      "enum": [
+        "REGULAR",
+        "GOVT_FEE_DEDUCTION"
+      ],
+      "default": "REGULAR"
+    },
+    "linked_txn_id": {
+      "type": "string"
+    },
+    "linked_txn_ref": {
+      "type": "string"
+    },
+    "bank_deduction_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer full name"
+    },
+    "emirates_id": {
+      "type": "string",
+      "description": "Emirates ID number"
+    },
+    "mobile": {
+      "type": "string",
+      "description": "Mobile phone number"
+    },
+    "main_category": {
+      "type": "string"
+    },
+    "sub_category": {
+      "type": "string"
+    },
+    "service_type": {
+      "type": "string"
+    },
+    "service_display": {
+      "type": "string"
+    },
+    "reference_number": {
+      "type": "string"
+    },
+    "staff": {
+      "type": "string"
+    },
+    "walk_in_type": {
+      "type": "string",
+      "enum": [
+        "walkin",
+        "online",
+        "phone",
+        "referral",
+        "whatsapp"
+      ],
+      "default": "walkin"
+    },
+    "service_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Actual service/invoice amount"
+    },
+    "received": {
+      "type": "number",
+      "default": 0
+    },
+    "cash_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "bank_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "card_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "online_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "cheque_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "other_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "partial_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "pending_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "payment_breakdown": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "received_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "reminder_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "deducted": {
+      "type": "number",
+      "default": 0
+    },
+    "deducted_paid": {
+      "type": "number",
+      "default": 0
+    },
+    "govt_fee_status": {
+      "type": "string",
+      "enum": [
+        "None",
+        "Unpaid",
+        "Pending",
+        "Paid"
+      ],
+      "default": "None"
+    },
+    "govt_fee_payment_source": {
+      "type": "string",
+      "enum": [
+        "Cash",
+        "Bank"
+      ],
+      "default": "Bank"
+    },
+    "govt_fee_paid_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "govt_fee_bank_movement_id": {
+      "type": "string"
+    },
+    "vendor_id": {
+      "type": "string"
+    },
+    "vendor_name": {
+      "type": "string"
+    },
+    "vendor_expense": {
+      "type": "number",
+      "default": 0
+    },
+    "vendor_payment_status": {
+      "type": "string",
+      "enum": [
+        "Unpaid",
+        "Paid"
+      ],
+      "default": "Unpaid"
+    },
+    "vendor_expense_payment_source": {
+      "type": "string",
+      "enum": [
+        "Cash",
+        "Bank"
+      ],
+      "default": "Bank"
+    },
+    "vendors": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "medical_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "medical_fee_payment_source": {
+      "type": "string",
+      "default": "Bank"
+    },
+    "courier_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "courier_fee_payment_source": {
+      "type": "string",
+      "default": "Cash"
+    },
+    "external_expense": {
+      "type": "number",
+      "default": 0
+    },
+    "external_expense_payment_source": {
+      "type": "string",
+      "default": "Bank"
+    },
+    "service_expense": {
+      "type": "number",
+      "default": 0
+    },
+    "service_expense_payment_source": {
+      "type": "string",
+      "default": "Cash"
+    },
+    "expense_notes": {
+      "type": "string"
+    },
+    "fees_paid_from_bank": {
+      "type": "boolean",
+      "default": false
+    },
+    "profit": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Paid",
+        "Pending",
+        "Partial",
+        "Advance",
+        "Cancelled",
+        "Refunded"
+      ],
+      "default": "Paid"
+    },
+    "tx_status": {
+      "type": "string",
+      "enum": [
+        "Done",
+        "Pending"
+      ],
+      "default": "Done"
+    },
+    "payment_mode": {
+      "type": "string",
+      "enum": [
+        "Cash",
+        "Bank",
+        "Card",
+        "Online",
+        "Cheque",
+        "Other",
+        "Split"
+      ],
+      "default": "Cash"
+    },
+    "advance_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "advance_used_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "advance_remaining_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "refund_reason": {
+      "type": "string"
+    },
+    "refund_payment_mode": {
+      "type": "string",
+      "enum": [
+        "Cash",
+        "Bank",
+        "Card",
+        "Online",
+        "Cheque",
+        "Other"
+      ]
+    },
+    "refund_notes": {
+      "type": "string"
+    },
+    "is_muted": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_recurring": {
+      "type": "boolean",
+      "default": false
+    },
+    "recurring_period": {
+      "type": "string",
+      "enum": [
+        "Weekly",
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "edit_approved": {
+      "type": "boolean",
+      "default": false
+    },
+    "edit_approved_for": {
+      "type": "string"
+    },
+    "edit_approved_note": {
+      "type": "string"
+    },
+    "is_edited": {
+      "type": "boolean",
+      "default": false
+    },
+    "edited_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "customer_name",
+    "mobile"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff_portal"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.staff": "{{user.full_name}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.status": "Pending"
+        },
+        {
+          "data.status": "Partial"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.staff": "{{user.full_name}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

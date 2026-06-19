@@ -1,0 +1,105 @@
+{
+  "name": "PettyExpense",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date and time of the expense"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of the expense"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Expense amount in AED"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Office Supplies",
+        "Food & Drinks",
+        "Transport",
+        "Utilities",
+        "Maintenance",
+        "Miscellaneous"
+      ],
+      "default": "Miscellaneous",
+      "description": "Expense category"
+    },
+    "payment_mode": {
+      "type": "string",
+      "enum": [
+        "Cash",
+        "Bank"
+      ],
+      "default": "Cash",
+      "description": "How was it paid"
+    },
+    "recorded_by": {
+      "type": "string",
+      "description": "Name of staff who recorded the expense"
+    },
+    "recorded_by_email": {
+      "type": "string",
+      "description": "Email of staff who recorded the expense"
+    }
+  },
+  "required": [
+    "description",
+    "amount",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.recorded_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.recorded_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.recorded_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.recorded_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

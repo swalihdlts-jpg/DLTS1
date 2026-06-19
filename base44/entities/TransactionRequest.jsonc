@@ -1,0 +1,88 @@
+{
+  "name": "TransactionRequest",
+  "type": "object",
+  "properties": {
+    "transaction_id": {
+      "type": "string",
+      "description": "ID of the transaction to modify or delete"
+    },
+    "transaction_ref": {
+      "type": "string",
+      "description": "Customer name + service for display"
+    },
+    "request_type": {
+      "type": "string",
+      "enum": [
+        "edit",
+        "delete"
+      ],
+      "description": "Type of request"
+    },
+    "requested_by": {
+      "type": "string",
+      "description": "Staff name who requested"
+    },
+    "requested_by_email": {
+      "type": "string",
+      "description": "Staff email"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of what needs to be corrected and why"
+    },
+    "correction_data": {
+      "type": "object",
+      "description": "New data to apply if edit request (optional)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Approved",
+        "Rejected"
+      ],
+      "default": "Pending",
+      "description": "Admin review status"
+    },
+    "admin_note": {
+      "type": "string",
+      "description": "Admin's note on approval/rejection"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When admin reviewed"
+    }
+  },
+  "required": [
+    "transaction_id",
+    "request_type",
+    "requested_by",
+    "description"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "$or": [
+        {
+          "data.requested_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

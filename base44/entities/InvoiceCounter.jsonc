@@ -1,0 +1,42 @@
+{
+  "name": "InvoiceCounter",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "invoice",
+        "quotation",
+        "seq_number"
+      ],
+      "description": "Counter type"
+    },
+    "period": {
+      "type": "string",
+      "description": "YYYYMM period key e.g. 202605"
+    },
+    "last_seq": {
+      "type": "number",
+      "default": 0,
+      "description": "Last sequence number used"
+    }
+  },
+  "required": [
+    "type",
+    "period"
+  ],
+  "rls": {
+    "create": {},
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
