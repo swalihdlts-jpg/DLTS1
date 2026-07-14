@@ -19,9 +19,8 @@ import TransactionForm from '@/components/transactions/TransactionForm';
 import ReceiptModal from '@/components/transactions/ReceiptModal';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/AuthContext';
-import { computeDailyBalances, postTransactionLedger, reverseTransactionLedger, writeAuditLog } from '@/lib/accounting';
+import { computeConsolidatedClosing, postTransactionLedger, reverseTransactionLedger, writeAuditLog } from '@/lib/accounting';
 import useTransactionHistory from '@/hooks/useTransactionHistory';
-import MetricCard from '@/components/dashboard/pro/MetricCard';
 import StaffBalanceAreaChart from '@/components/dashboard/pro/StaffBalanceAreaChart';
 import PendingGovernmentFeesTable from '@/components/dashboard/pro/PendingGovernmentFeesTable';
 import CustomerPaymentDetailsDialog from '@/components/dashboard/pro/CustomerPaymentDetailsDialog';
@@ -125,34 +124,14 @@ export default function Dashboard() {
     return dates[dates.length - 1] || moment().format('YYYY-MM-DD');
   }, [transactions, adjustments, bankMovements]);
 
-  const latestBankBalance = useMemo(() => {
-    const dailyBalance = computeDailyBalances(transactions, bankMovements, adjustments, latestReportDate);
-    const dayTx = transactions.filter((tx) => moment(tx.date || tx.created_date).format('YYYY-MM-DD') === latestReportDate && tx.transaction_type !== 'GOVT_FEE_DEDUCTION' && !tx.is_muted);
-    const dayMovements = bankMovements.filter((movement) => moment(movement.date || movement.created_date).format('YYYY-MM-DD') === latestReportDate);
-
-    const bankPayments = dayTx.reduce((sum, tx) => {
-      if (!['Paid', 'Partial', 'Advance'].includes(tx.status)) return sum;
-      if (tx.payment_mode === 'Bank') {
-        if (tx.status === 'Partial') return sum + Number(tx.partial_amount || 0);
-        if (tx.status === 'Advance') return sum + Number(tx.advance_amount || tx.received || 0);
-        return sum + Number(tx.received || 0);
-      }
-      if (tx.payment_mode === 'Split') return sum + Number(tx.bank_amount || 0);
-      return sum;
-    }, 0);
-
-    const paidGovtFees = dayTx.reduce((sum, tx) => {
-      const paidAmount = tx.govt_fee_status === 'Paid' ? Number(tx.deducted_paid || tx.deducted || 0) : 0;
-      return sum + paidAmount;
-    }, 0);
-    const movementTotal = dayMovements.reduce((sum, movement) => {
-      if (movement.type === 'deposit' || movement.type === 'receiving') return sum + Number(movement.amount || 0);
-      if (movement.type === 'transfer' || movement.type === 'govt_fee_payment') return sum - Number(movement.amount || 0);
-      return sum;
-    }, 0);
-
-    return dailyBalance.openingBank + bankPayments - paidGovtFees + movementTotal;
-  }, [transactions, bankMovements, adjustments, latestReportDate]);
+  // Mirror the Daily Report's "Consolidated Daily Report → Day Totals" closing balances
+  // (includes cash movements & bank movements) so both screens always match.
+  const consolidatedClosing = useMemo(
+    () => computeConsolidatedClosing(transactions, bankMovements, adjustments, latestReportDate),
+    [transactions, bankMovements, adjustments, latestReportDate]
+  );
+  const latestBankBalance = consolidatedClosing.closingBank;
+  const latestCashBalance = consolidatedClosing.closingCash;
 
   const advanceCustomers = useMemo(() => transactions.
   filter((tx) => Number(tx.advance_remaining_amount || tx.advance_amount || 0) > 0).
@@ -176,10 +155,21 @@ export default function Dashboard() {
 
   const advanceTotal = advanceCustomers.reduce((sum, tx) => sum + Number(tx.remainingAdvance || 0), 0);
   const pendingTotal = customerPendingRows.reduce((sum, tx) => sum + Number(tx.balance || 0), 0);
-  const totalExpense = transactions.reduce((sum, tx) => {
-    if (tx.is_muted || tx.transaction_type === 'GOVT_FEE_DEDUCTION') return sum;
-    return sum + Number(tx.deducted || 0) + Number(tx.vendor_expense || 0) + Number(tx.medical_fee || 0) + Number(tx.courier_fee || 0) + Number(tx.external_expense || 0) + Number(tx.service_expense || 0);
-  }, 0) + pettyExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+  // Total Expense — scoped to the selected date range (matches Net Profit's filter)
+  const totalExpense = useMemo(() => {
+    const inRange = (d) => {
+      const m = moment(d);
+      return m.isValid() && !m.isBefore(moment(metricStartDate), 'day') && !m.isAfter(moment(metricEndDate), 'day');
+    };
+    const txExpense = transactions.reduce((sum, tx) => {
+      if (tx.is_muted || tx.transaction_type === 'GOVT_FEE_DEDUCTION') return sum;
+      if (!inRange(tx.date || tx.created_date)) return sum;
+      return sum + Number(tx.deducted || 0) + Number(tx.vendor_expense || 0) + Number(tx.medical_fee || 0) + Number(tx.courier_fee || 0) + Number(tx.external_expense || 0) + Number(tx.service_expense || 0);
+    }, 0);
+    const pettyExpense = pettyExpenses.reduce((sum, e) => inRange(e.date || e.created_date) ? sum + Number(e.amount || 0) : sum, 0);
+    return txExpense + pettyExpense;
+  }, [transactions, pettyExpenses, metricStartDate, metricEndDate]);
 
   const periodMetrics = useMemo(() => {
     const filtered = transactions.filter((tx) => {
@@ -187,31 +177,14 @@ export default function Dashboard() {
       return date.isValid() && !date.isBefore(moment(metricStartDate), 'day') && !date.isAfter(moment(metricEndDate), 'day');
     });
 
-    // Cash on hand = cash from transactions + opening cash balance adjustments in the period
-    const openingCashInPeriod = adjustments
-      .filter(a => {
-        if (!a.reason?.includes('__cash')) return false;
-        const match = a.reason.match(/__opening__(\d{4}-\d{2}-\d{2})__cash/);
-        if (!match) return false;
-        const d = moment(match[1]);
-        return d.isSameOrAfter(moment(metricStartDate), 'day') && d.isSameOrBefore(moment(metricEndDate), 'day');
-      })
-      .reduce((sum, a) => sum + Number(a.amount || 0), 0);
-
-    const cashOnHand = filtered.reduce((sum, tx) => {
-      if (!['Paid', 'Partial', 'Advance'].includes(tx.status) || tx.transaction_type === 'GOVT_FEE_DEDUCTION' || tx.is_muted) return sum;
-      const cashIn = tx.payment_mode === 'Cash' ? Math.max(0, Number(tx.received || tx.advance_amount || 0) - Number(tx.advance_used_amount || 0)) : Number(tx.cash_amount || 0);
-      return sum + cashIn;
-    }, 0) + openingCashInPeriod;
-
     const netProfit = filtered.reduce((sum, tx) => {
       if (tx.transaction_type === 'GOVT_FEE_DEDUCTION' || tx.is_muted || ['Cancelled', 'Refunded'].includes(tx.status)) return sum;
       const expectedRevenue = Number(tx.service_amount || tx.received || 0);
       const costs = Number(tx.deducted || 0) + Number(tx.vendor_expense || 0) + Number(tx.medical_fee || 0) + Number(tx.courier_fee || 0) + Number(tx.external_expense || 0) + Number(tx.service_expense || 0);
       return sum + Number(tx.profit ?? expectedRevenue - costs);
     }, 0);
-    return { cashOnHand, netProfit };
-  }, [transactions, metricStartDate, metricEndDate]);
+    return { netProfit };
+  }, [transactions, adjustments, bankMovements, metricStartDate, metricEndDate]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
@@ -317,58 +290,97 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* ── Top Row: Expense + Bank Balance ── */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* ── Top Row: Bank & Cash Balances (consolidated daily-report totals) ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={`professional-page-card relative overflow-hidden rounded-[1.65rem] bg-gradient-to-br from-[#0EA5E9]/16 via-[#0F766E]/12 to-white/[0.04] ${sideCardClass}`}>
+            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
+            <div className="relative flex items-center justify-between">
+              <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white">Bank</span>
+              <Landmark className="h-6 w-6 text-white/80" />
+            </div>
+            <p className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.28em] text-white/70">Cash in Bank</p>
+            <p className="relative mt-2 text-4xl font-extrabold text-white">
+              {latestBankBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
+            </p>
+          </div>
+          <div className={`professional-page-card relative overflow-hidden rounded-[1.65rem] bg-gradient-to-br from-[#F59E0B]/14 via-[#92400E]/10 to-white/[0.04] ${sideCardClass}`}>
+            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-400/10 blur-2xl" />
+            <div className="relative flex items-center justify-between">
+              <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white">Cash</span>
+              <Banknote className="h-6 w-6 text-amber-300/80" />
+            </div>
+            <p className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.28em] text-amber-200/70">Cash on Hand</p>
+            <p className="relative mt-2 text-4xl font-extrabold text-white">
+              {latestCashBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
+            </p>
+          </div>
+        </div>
+
+        {/* ── Expense & Net Profit date filter (applies to both cards) ── */}
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#111827] p-2 w-fit">
+          <span className="px-2 text-[10px] font-bold uppercase tracking-widest text-[#9CA3AF]">Expense & Profit · Date Filter</span>
+          <input
+            type="date"
+            value={metricStartDate}
+            onChange={(e) => setMetricStartDate(e.target.value)}
+            className="h-9 rounded-xl border border-white/10 bg-[#0B1120] px-3 text-xs text-[#F9FAFB] outline-none focus:border-[#06B6D4]" />
+          <span className="text-xs text-[#9CA3AF]">to</span>
+          <input
+            type="date"
+            value={metricEndDate}
+            onChange={(e) => setMetricEndDate(e.target.value)}
+            className="h-9 rounded-xl border border-white/10 bg-[#0B1120] px-3 text-xs text-[#F9FAFB] outline-none focus:border-[#06B6D4]" />
+          <button
+            type="button"
+            onClick={() => { setMetricStartDate(moment().startOf('day').format('YYYY-MM-DD')); setMetricEndDate(moment().format('YYYY-MM-DD')); }}
+            className="h-9 rounded-xl border border-white/10 bg-[#0B1120] px-3 text-[11px] font-bold text-[#9CA3AF] hover:text-white">Today</button>
+        </div>
+
+        {/* ── Metric Cards — all four share the identical card model & glow ── */}
+        <div className={`grid grid-cols-2 ${metricGridGapClass} xl:grid-cols-4`}>
+          {/* Total Expense — red */}
           <button
             type="button"
             onClick={() => navigate('/expenses')}
-            className={`professional-page-card relative w-full overflow-hidden rounded-[1.65rem] text-left transition ${sideCardClass}`}>
-            
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(239,68,68,0.18),transparent_36%)]" />
-            <div className="relative flex items-start justify-between gap-4 h-full">
+            className={`professional-page-card group relative w-full overflow-hidden rounded-[1.65rem] border text-left transition duration-500 will-change-transform hover:-translate-y-1 cursor-pointer
+              from-red-500/[0.20] via-[#2a1217] to-[#111827] border-red-400/30 bg-gradient-to-br
+              shadow-[0_0_28px_rgba(239,68,68,0.18)] hover:shadow-[0_0_42px_rgba(239,68,68,0.32)]
+              ${sizeClasses[cardSize] || sizeClasses.normal}`}>
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(239,68,68,0.22),transparent_40%)]" />
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-red-400/50 to-transparent" />
+            <div className="relative flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#9CA3AF]">Total Expense</p>
-                <p className="mt-3 text-4xl font-extrabold text-white">{totalExpense.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED</p>
-                <p className="mt-2 text-xs text-[#9CA3AF]">Click to view expense list</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-red-300/70">Total Expense</p>
+                <p className={`font-extrabold leading-tight text-red-300 tracking-tight ${valueClasses[cardSize] || valueClasses.normal}`}>{totalExpense.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED</p>
+                <p className="mt-2 text-xs text-red-400/60">{moment(metricStartDate).format('DD MMM')} - {moment(metricEndDate).format('DD MMM YYYY')}</p>
               </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-red-300/20 bg-red-400/10 text-red-300 shadow-lg shadow-red-400/20">
+              <div className="h-12 w-12 border flex items-center justify-center shrink-0 shadow-lg rounded-2xl border-red-400/30 bg-red-400/10 text-red-300 shadow-red-500/30 group-hover:scale-110 transition animate-pulse-glow">
                 <WalletCards className="h-5 w-5" />
               </div>
             </div>
           </button>
 
-          <div className={`professional-page-card relative overflow-hidden rounded-[1.65rem] bg-gradient-to-br from-[#0EA5E9]/16 via-[#0F766E]/12 to-white/[0.04] ${sideCardClass}`}>
-            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
-            <div className="relative flex items-center justify-between">
-              <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white">Active</span>
-              <Landmark className="h-6 w-6 text-white/80" />
+          {/* Net Profit — green */}
+          <div
+            className={`professional-page-card group relative w-full overflow-hidden rounded-[1.65rem] border text-left transition duration-500 will-change-transform hover:-translate-y-1
+              from-emerald-500/[0.22] via-[#0d2218] to-[#111827] border-emerald-400/30 bg-gradient-to-br
+              shadow-[0_0_28px_rgba(16,185,129,0.18)] hover:shadow-[0_0_42px_rgba(16,185,129,0.32)]
+              ${sizeClasses[cardSize] || sizeClasses.normal}`}>
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.22),transparent_40%)]" />
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
+            <div className="relative flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/70">Net Profit</p>
+                <p className={`font-extrabold leading-tight text-emerald-300 tracking-tight ${valueClasses[cardSize] || valueClasses.normal}`}>{periodMetrics.netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED</p>
+                <p className="mt-2 text-xs text-emerald-400/60">{moment(metricStartDate).format('DD MMM')} - {moment(metricEndDate).format('DD MMM YYYY')}</p>
+              </div>
+              <div className="h-12 w-12 border flex items-center justify-center shrink-0 shadow-lg rounded-2xl border-emerald-400/30 bg-emerald-400/10 text-emerald-300 shadow-emerald-500/30 group-hover:scale-110 transition animate-pulse-glow">
+                <TrendingUp className="h-5 w-5" />
+              </div>
             </div>
-            <p className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.28em] text-white/70">Current Bank Balance</p>
-            <p className="relative mt-2 text-4xl font-extrabold text-white">
-              {latestBankBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
-            </p>
           </div>
-        </div>
 
-        {/* ── Metric Cards ── */}
-        <div className={`grid grid-cols-2 ${metricGridGapClass} xl:grid-cols-4`}>
-          <MetricCard
-            title="Cash on Hand"
-            value={`${periodMetrics.cashOnHand.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED`}
-            subtitle={`${moment(metricStartDate).format('DD MMM')} - ${moment(metricEndDate).format('DD MMM YYYY')}`}
-            icon={Banknote}
-            accent="green"
-            size={cardSize} />
-          
-          <MetricCard
-            title="Net Profit"
-            value={`${periodMetrics.netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED`}
-            subtitle={`${moment(metricStartDate).format('DD MMM')} - ${moment(metricEndDate).format('DD MMM YYYY')}`}
-            icon={TrendingUp}
-            accent="green"
-            size={cardSize} />
-          
-          {/* Advance card — glows green */}
+          {/* Advance Paid — green */}
           <button
             type="button"
             onClick={() => setDetailsOpen('advance')}
@@ -391,7 +403,7 @@ export default function Dashboard() {
             </div>
           </button>
 
-          {/* Pending card — glows red */}
+          {/* Customers Pending — red */}
           <button
             type="button"
             onClick={() => setDetailsOpen('pending')}
@@ -415,8 +427,19 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* ── Staff Balance Chart + Big Records collapsed ── */}
-        <StaffBalanceAreaChart transactions={transactions} />
+        {/* ── Staff Payment Records — collapsed by default, expand on demand ── */}
+        <details className="professional-page-card group rounded-[1.65rem] overflow-hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <h2 className="text-lg font-bold text-[#F9FAFB]">Staff Payment Records</h2>
+              <p className="text-xs text-[#9CA3AF]">Tap to expand datewise collected, deductions, profit, pending and counts</p>
+            </div>
+            <ChevronDown className="h-5 w-5 text-cyan-300 transition-transform group-open:rotate-180 shrink-0" />
+          </summary>
+          <div className="border-t border-white/10">
+            <StaffBalanceAreaChart transactions={transactions} />
+          </div>
+        </details>
 
         <details className="professional-page-card group rounded-[1.65rem]">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-black uppercase tracking-[0.18em] text-white/75 opacity-100 hidden">
